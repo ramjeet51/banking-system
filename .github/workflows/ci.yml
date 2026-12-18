@@ -1,0 +1,61 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: bank_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    defaults:
+      run: { working-directory: backend }
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:ci@localhost:5432/bank_test
+      TEST_REDIS_URL: redis://localhost:6379/1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check app tests --select F,E9,B --ignore B008,B904
+      - run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: frontend }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: cp .env.example .env.local
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
+  images:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/generate-env.sh
+      - run: docker compose build
+      - name: Smoke test the stack
+        run: |
+          docker compose up -d --wait api nginx
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080/api/v1/health
+          curl --fail http://localhost:8080/ > /dev/null
+      - if: failure()
+        run: docker compose logs
+  # Deployment: add a job that needs [images], pushes to your registry and runs
+  # `docker compose pull && docker compose up -d` on the server over SSH.

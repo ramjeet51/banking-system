@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 33% 98%; --foreground: 222 47% 11%; --card: 0 0% 100%;
+    --muted: 220 20% 94%; --muted-foreground: 220 10% 42%; --border: 220 18% 88%;
+    --primary: 234 72% 52%; --primary-foreground: 0 0% 100%; --accent: 160 84% 32%;
+    --destructive: 0 72% 46%;
+  }
+  .dark {
+    --background: 226 40% 7%; --foreground: 213 31% 93%; --card: 225 32% 11%;
+    --muted: 223 26% 17%; --muted-foreground: 218 14% 66%; --border: 222 24% 21%;
+    --primary: 232 90% 68%; --primary-foreground: 226 40% 7%; --accent: 160 70% 48%;
+    --destructive: 0 80% 66%;
+  }
+  * { @apply border-border; }
+  body { @apply bg-background font-sans text-foreground antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-primary; }
+}
+
+@layer components {
+  .glass { @apply border bg-card/70 shadow-sm backdrop-blur-xl; }
+  .aurora {
+    background-image:
+      radial-gradient(60rem 30rem at 10% -10%, hsl(var(--primary) / 0.16), transparent 60%),
+      radial-gradient(50rem 30rem at 100% 0%, hsl(var(--accent) / 0.14), transparent 60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
